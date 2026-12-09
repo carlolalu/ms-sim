@@ -1,13 +1,16 @@
 [project]
 name = "ms-sim"
 version = "0.1.0"
-description = "Add your description here"
+description = "A Monte Carlo simulation of my master's thesis model"
 readme = "README.md"
 authors = [
     { name = "carlolalu", email = "83809021+carlolalu@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "numpy>=2.5.5",
+    "scipy>=1.18.1",
+]
 
 [project.scripts]
 ms-sim = "ms_sim:main"
