@@ -56,6 +56,14 @@ def simulate_poisson_proc(final_time, lambda_param, rng=None):
     return arrivals
 
 
+def simulate_birth_times_for_1_amoeba(final_time, lambda_param, rng=None):
+    return simulate_poisson_proc(final_time, lambda_param, rng)
+
+
+def simulate_birth_times(n_amoebas, final_time, lambda_param, rng=None):
+    return simulate_poisson_proc(final_time, n_amoebas * lambda_param, rng)
+
+
 if __name__ == "__main__":
     seed = int(input("Input seed: "))
     generator = np.random.default_rng(seed)
@@ -69,6 +77,15 @@ if __name__ == "__main__":
 
     # print(positions)
 
-    arrivals = simulate_poisson_proc(100, 0.4, generator)
+    # arrivals = simulate_poisson_proc(100, 0.4, generator)
 
-    print(arrivals)
+    # print(arrivals)
+
+    lambda_param = float(input("Input lambda_param: "))
+    final_time = float(input("Input final_time: "))
+    n_amoebas = int(input("Input n_amoebas: "))
+
+    b_times = simulate_birth_times(n_amoebas, final_time, lambda_param, generator)
+
+    print(b_times)
+
