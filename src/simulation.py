@@ -36,15 +36,39 @@ def simulate_bm_paths(
     return particle_positions
 
 
+def simulate_poisson_proc(final_time, lambda_param, rng=None):
+    """Simulate a Poisson process of paramater lambda_param till the time final_time.
+    Follow the fixed time window algorithm (Corollary 6.1 from the Art Owen on Monte Carlo)."""
+
+    if rng is None:
+        rng = np.random.default_rng()
+
+    poisson_ditrib = scipy.stats.poisson
+    n_of_arrivals = poisson_ditrib.rvs(mu=lambda_param * final_time, random_state=rng)
+
+    uniform_distrib = scipy.stats.uniform
+
+    arrivals = uniform_distrib.rvs(
+        scale=final_time, size=n_of_arrivals, random_state=rng
+    )
+    arrivals.sort()
+
+    return arrivals
+
+
 if __name__ == "__main__":
     seed = int(input("Input seed: "))
     generator = np.random.default_rng(seed)
 
-    n_steps = int(input("Input n_steps: "))
-    dt = float(input("Input dt: "))
-    dim = int(input("Input dimension: "))
-    n_paths = int(input("Input n_paths: "))
+    # n_steps = int(input("Input n_steps: "))
+    # dt = float(input("Input dt: "))
+    # dim = int(input("Input dimension: "))
+    # n_paths = int(input("Input n_paths: "))
 
-    positions = simulate_bm_paths(n_paths, n_steps, dt, dimension=dim, rng=generator)
+    # positions = simulate_bm_paths(n_paths, n_steps, dt, dimension=dim, rng=generator)
 
-    print(positions)
+    # print(positions)
+
+    arrivals = simulate_poisson_proc(100, 0.4, generator)
+
+    print(arrivals)
