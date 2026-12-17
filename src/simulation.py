@@ -156,6 +156,14 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         np.concatenate((initial_positions_camp, brownian_increments), axis=0)
     )
 
+    # Calculate the brownian increments for the amoebas
+    amoebas_brownian_increments = diffusion_amoeba * normal_distribution.rvs(
+        loc=0,
+        scale=np.sqrt(dt),
+        size=(len(time_steps) - 1, n_amoebas, dim, n_paths),
+        random_state=rng,
+    )
+
 
 if __name__ == "__main__":
     seed = int(input("Input seed: "))
