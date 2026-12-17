@@ -129,6 +129,33 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         n_steps = np.ceil(DeltaT / dt)
         time_steps = np.linspace(start=birth_time, stop=final_time, num=n_steps)
 
+    # Calculate the birth position of the single new camp
+    n_amoebas = initial_pos_amoebas.shape[1]
+
+    discrete_uniform_distribution = scipy.stats.randint
+    index_mother_amoeba = discrete_uniform_distribution.rvs(
+        low=0, high=n_amoebas, random_state=rng
+    )
+    initial_pos_new_camp = np.copy(initial_pos_amoebas[:, index_mother_amoeba, :, :])
+
+    # Set the vector with the initial positions of all camp
+    initial_positions_camp = np.concatenate(
+        (initial_pos_all_camp_but_one, initial_pos_new_camp), axis=1
+    )
+
+    # Calculate the positions of all camp drifting of brownian motion
+    n_camp = initial_positions_camp.shape[1]
+    normal_distribution = scipy.stats.norm
+    brownian_increments = diffusion_camp * normal_distribution.rvs(
+        loc=0,
+        scale=np.sqrt(dt),
+        size=(len(time_steps) - 1, n_camp, dim, n_paths),
+        random_state=rng,
+    )
+    camp_positions = np.cumsum(
+        np.concatenate((initial_positions_camp, brownian_increments), axis=0)
+    )
+
 
 if __name__ == "__main__":
     seed = int(input("Input seed: "))
