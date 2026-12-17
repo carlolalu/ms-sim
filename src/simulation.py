@@ -77,11 +77,11 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
     diffusion_camp: float,
     dt: float,
     birth_time: float,
-    DeltaT: float,
+    final_time: float,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Calculate
-        1. the time_steps with dt in [birth_time,birth_time + DeltaT] (if dt is too big gives only birth_time and birth_time + DeltaT).
+        1. the time_steps with dt in [birth_time,final_time] (if dt is too big gives only birth_time and final_time).
         2. The positions of all the camp in the time steps (assuming that birth_time is a birth time, and thus that a new camp is born there).
         3. The positions of all the amoebas in the time steps
     All assuming that in the time interval considered the camp is born ONLY at birth_time.
@@ -95,7 +95,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
     diffusion_camp : The diffusion scalar constant of the camp, sigma_C, must be positive
     dt : positive float, it's the time step
     birth_time : Is the initial time, where it is assumed that the new camp is born
-    DeltaT : is the time span after birth_time where we calculate the positions of the amoebas and of the camp
+    final_time : Is the final time instant till which we calculate the positions of the amoebas and of the camp (we assume that no camp is born after birth time and till final_time)
 
     Returns
     -------
@@ -113,7 +113,16 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
     assert n_paths == initial_pos_all_camp_but_one.shape[3]
     assert initial_pos_amoebas.shape[0] == initial_pos_all_camp_but_one.shape[0] == 1
     assert diffusion_amoeba > 0 and diffusion_camp > 0
-    assert dt > 0 and birth_time > 0 and DeltaT > 0
+    assert dt > 0 and birth_time > 0 and final_time > birth_time
+
+    # Set the time steps
+    DeltaT = final_time - birth_time
+    if dt > DeltaT:
+        time_steps = np.array([birth_time, final_time])
+        dt = DeltaT
+    else:
+        n_steps = np.ceil(DeltaT / dt)
+        time_steps = np.linspace(start=birth_time, stop=final_time, num=n_steps)
 
 
 if __name__ == "__main__":
