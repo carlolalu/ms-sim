@@ -1,5 +1,10 @@
 import numpy as np
 import scipy
+from numpy.typing import NDArray
+from typing import Callable
+
+Vector = NDArray[np.float64]
+VectorField = Callable[[Vector], Vector]
 
 
 def simulate_bm_paths(
@@ -64,6 +69,46 @@ def simulate_birth_times(n_amoebas, final_time, lambda_param, rng=None):
     return simulate_poisson_proc(final_time, n_amoebas * lambda_param, rng)
 
 
+def simulate_multiple_paths_for_ms_system_with_constant_camp(
+    attraction: VectorField,
+    initial_pos_amoebas: np.ndarray,
+    initial_pos_all_camp_but_one: np.ndarray,
+    diffusion_amoeba: float,
+    diffusion_camp: float,
+    dt: float,
+    birth_time: float,
+    DeltaT: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Calculate
+        1. the time_steps with dt in [birth_time,birth_time + DeltaT] (if dt is too big gives only birth_time and birth_time + DeltaT).
+        2. The positions of all the camp in the time steps (assuming that birth_time is a birth time, and thus that a new camp is born there).
+        3. The positions of all the amoebas in the time steps
+    All assuming that in the time interval considered the camp is born ONLY at birth_time.
+
+    Parameters
+    ----------
+    attraction : Vector field, mapping R^d -> R^d.
+    initial_pos_amoebas : NDArray with shape (1, n_amoebas, dimension_space, n_paths), representing the positions of amoebas at birth_time
+    initial_pos_all_camp_but_one : NDArray with shape (1, n_camp - 1, dimension_space, n_paths), representing the positions of camp already born at birth_time
+    diffusion_amoeba : The diffusion scalar constant of the amoebas, sigma_A, must be positive
+    diffusion_camp : The diffusion scalar constant of the camp, sigma_C, must be positive
+    dt : positive float, it's the time step
+    birth_time : Is the initial time, where it is assumed that the new camp is born
+    DeltaT : is the time span after birth_time where we calculate the positions of the amoebas and of the camp
+
+    Returns
+    -------
+    A tuple with (time_steps, amoebas_positions, camp_positions), where
+        time_steps is a 1d-array
+        amoebas_positions.shape = (n_steps, n_amoebas, dimension_space, n_paths)
+        camp_positions.shape = (n_steps, n_camps, dimension_space, n_paths)
+
+    """
+    # Enforce conditions
+    print()
+
+
 if __name__ == "__main__":
     seed = int(input("Input seed: "))
     generator = np.random.default_rng(seed)
@@ -88,4 +133,3 @@ if __name__ == "__main__":
     b_times = simulate_birth_times(n_amoebas, final_time, lambda_param, generator)
 
     print(b_times)
-
