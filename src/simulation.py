@@ -105,8 +105,15 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         camp_positions.shape = (n_steps, n_camps, dimension_space, n_paths)
 
     """
+    dim = initial_pos_amoebas.shape[2]
+    n_paths = initial_pos_amoebas[3]
+
     # Enforce conditions
-    print()
+    assert dim == initial_pos_all_camp_but_one.shape[2]
+    assert n_paths == initial_pos_all_camp_but_one.shape[3]
+    assert initial_pos_amoebas.shape[0] == initial_pos_all_camp_but_one.shape[0] == 1
+    assert diffusion_amoeba > 0 and diffusion_camp > 0
+    assert dt > 0 and birth_time > 0 and DeltaT > 0
 
 
 if __name__ == "__main__":
