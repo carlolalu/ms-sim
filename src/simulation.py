@@ -92,7 +92,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
     ----------
     attraction : Vector field, mapping R^d -> R^d.
     initial_pos_amoebas : NDArray with shape (1, n_amoebas, dimension_space, n_paths), representing the positions of amoebas at birth_time
-    initial_pos_all_camp_but_one : NDArray with shape (1, n_camp - 1, dimension_space, n_paths), representing the positions of camp already born at birth_time
+    initial_pos_all_camp_but_one : NDArray with shape (1, n_camp - 1, dimension_space, n_paths), representing the positions of camp already born before birth_time (n_camp is the amount of camp present between birth time and final time)
     diffusion_amoeba : The diffusion scalar constant of the amoebas, sigma_A, must be positive
     diffusion_camp : The diffusion scalar constant of the camp, sigma_C, must be positive
     dt : positive float, it's the time step
