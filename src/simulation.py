@@ -104,11 +104,21 @@ def spawn_camp_molecule(
     # Calculate the birth position of the single new camp
     n_amoebas = amoebas_positions.shape[0]
 
+    # We must choose a 'mother amoeba' FOR EACH PATH to ensure that the parent is really random
+
     discrete_uniform_distribution = scipy.stats.randint
-    index_mother_amoeba = discrete_uniform_distribution.rvs(
-        low=0, high=n_amoebas, random_state=rng
+    indices_mother_amoeba_for_each_path = discrete_uniform_distribution.rvs(
+        low=0, high=n_amoebas, random_state=rng, size=n_paths
     )
-    new_camp_position = np.copy(amoebas_positions[index_mother_amoeba, :, :])
+
+    new_camp_position = np.empty((dim, n_paths))
+
+    for path_index, index_mother_amoeba in enumerate(
+        indices_mother_amoeba_for_each_path
+    ):
+        new_camp_position[:, path_index] = np.copy(
+            amoebas_positions[index_mother_amoeba, :, path_index]
+        )
 
     # Set the vector with the initial positions of all camp
     camp_positions = np.concatenate(
