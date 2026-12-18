@@ -1,7 +1,8 @@
+from collections.abc import Callable
+
 import numpy as np
 import scipy
 from numpy.typing import NDArray
-from typing import Callable
 
 Vector = NDArray[np.float64]
 VectorField = Callable[[Vector], Vector]
