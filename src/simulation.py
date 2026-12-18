@@ -149,8 +149,8 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
     Parameters
     ----------
     attraction : Vector field, mapping R^d -> R^d.
-    initial_pos_amoebas : NDArray with shape (1, n_amoebas, dimension_space, n_paths), representing the positions of amoebas at initial_time
-    initial_pos_camp : NDArray with shape (1, n_camp, dimension_space, n_paths), representing the positions of camp (COSTANT between initial_time and final_time)
+    initial_pos_amoebas : NDArray with shape (n_amoebas, dimension_space, n_paths), representing the positions of amoebas at initial_time
+    initial_pos_camp : NDArray with shape (n_camp, dimension_space, n_paths), representing the positions of camp (COSTANT between initial_time and final_time)
     diffusion_amoeba : The diffusion scalar constant of the amoebas, sigma_A, must be positive
     diffusion_camp : The diffusion scalar constant of the camp, sigma_C, must be positive
     dt : positive float, it's the time step
@@ -166,13 +166,12 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         camp_positions.shape = (n_steps, n_camps, dimension_space, n_paths)
 
     """
-    dim = initial_pos_amoebas.shape[2]
-    n_paths = initial_pos_amoebas[3]
+    dim = initial_pos_amoebas.shape[1]
+    n_paths = initial_pos_amoebas[2]
 
     # Enforce conditions
-    assert dim == initial_pos_camp.shape[2]
-    assert n_paths == initial_pos_camp.shape[3]
-    assert initial_pos_amoebas.shape[0] == initial_pos_camp.shape[0] == 1
+    assert dim == initial_pos_camp.shape[1]
+    assert n_paths == initial_pos_camp.shape[2]
     assert diffusion_amoeba > 0 and diffusion_camp > 0
     assert dt > 0 and initial_time > 0 and final_time > initial_time
 
@@ -190,7 +189,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         time_steps = np.linspace(start=initial_time, stop=final_time, num=n_steps)
 
     # Calculate the positions of all camp drifting of brownian motion
-    n_camp = initial_pos_camp.shape[1]
+    n_camp = initial_pos_camp.shape[0]
     normal_distribution = scipy.stats.norm
     brownian_increments = diffusion_camp * normal_distribution.rvs(
         loc=0,
@@ -199,6 +198,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         random_state=rng,
     )
     camp_positions = np.cumsum(
+        # np.concatenate works even if initial_pos_camp.size has a field less than brownian_increments: broadcasting
         np.concatenate((initial_pos_camp, brownian_increments), axis=0)
     )
 
