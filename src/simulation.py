@@ -70,6 +70,54 @@ def simulate_birth_times(n_amoebas, final_time, lambda_param, rng=None):
     return simulate_poisson_proc(final_time, n_amoebas * lambda_param, rng)
 
 
+def spawn_camp_molecule(
+    amoebas_positions: np.ndarray, all_camp_but_one_positions: np.ndarray, rng=None
+) -> np.ndarray:
+    """
+    This function takes the amoebas' positions and the camp positions on a time instant, and spawns a camp on the position of a randomly chosen amoeba.
+    Then returns the camp positions with the newly created camp appended at the end of the tensor.
+
+    The time is assumed to be frozen and the amoebas positions are not modified.
+
+    Parameters
+    ----------
+    amoebas_positions : NDArray with shape (n_amoebas, dimension_space, n_paths), representing the positions of amoebas at birth_time
+    all_camp_but_one_positions : NDArray with shape (n_camp directly before birth_time, dimension_space, n_paths), representing the positions of camp already born before birth_time (n_camp is the amount of camp present at birth_time after spawning)
+
+    Returns
+    -------
+    camp_positions, where
+        camp_positions.shape = (n_camps, dimension_space, n_paths)
+
+    """
+    dim = amoebas_positions.shape[2]
+    n_paths = amoebas_positions[3]
+
+    # Enforce conditions
+    assert dim == all_camp_but_one_positions.shape[2]
+    assert n_paths == all_camp_but_one_positions.shape[3]
+
+    # Random generator
+    if rng is None:
+        rng = np.random.default_rng()
+
+    # Calculate the birth position of the single new camp
+    n_amoebas = amoebas_positions.shape[0]
+
+    discrete_uniform_distribution = scipy.stats.randint
+    index_mother_amoeba = discrete_uniform_distribution.rvs(
+        low=0, high=n_amoebas, random_state=rng
+    )
+    new_camp_position = np.copy(amoebas_positions[index_mother_amoeba, :, :])
+
+    # Set the vector with the initial positions of all camp
+    camp_positions = np.concatenate(
+        (all_camp_but_one_positions, new_camp_position), axis=0
+    )
+
+    return camp_positions
+
+
 def simulate_multiple_paths_for_ms_system_with_constant_camp(
     attraction: VectorField,
     initial_pos_amoebas: np.ndarray,
