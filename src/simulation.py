@@ -193,10 +193,17 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         n_steps = np.ceil(DeltaT / dt)
         time_steps = np.linspace(start=initial_time, stop=final_time, num=n_steps)
 
+    normal_distribution = scipy.stats.norm
+    amoebas_diffusion_increments = diffusion_amoeba * normal_distribution.rvs(
+        loc=0,
+        scale=np.sqrt(dt),
+        size=(len(time_steps) - 1, n_amoebas, dim, n_paths),
+        random_state=rng,
+    )
+
     if initial_pos_camp is not None:
         # Calculate the positions of all camp drifting of brownian motion
         n_camp = initial_pos_camp.shape[0]
-        normal_distribution = scipy.stats.norm
         camp_diffusion_increments = diffusion_camp * normal_distribution.rvs(
             loc=0,
             scale=np.sqrt(dt),
@@ -206,14 +213,6 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         camp_positions = np.cumsum(
             # np.concatenate works even if initial_pos_camp.size has a field less than camp_diffusion_increments: broadcasting
             np.concatenate((initial_pos_camp, camp_diffusion_increments), axis=0)
-        )
-
-        # Calculate the brownian increments for the amoebas
-        amoebas_diffusion_increments = diffusion_amoeba * normal_distribution.rvs(
-            loc=0,
-            scale=np.sqrt(dt),
-            size=(len(time_steps) - 1, n_amoebas, dim, n_paths),
-            random_state=rng,
         )
 
         # We want to build
@@ -273,13 +272,6 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         return time_steps, amoebas_positions, camp_positions
 
     if initial_pos_camp is None:
-        amoebas_diffusion_increments = diffusion_amoeba * normal_distribution.rvs(
-            loc=0,
-            scale=np.sqrt(dt),
-            size=(len(time_steps) - 1, n_amoebas, dim, n_paths),
-            random_state=rng,
-        )
-
         amoebas_positions = np.cumsum(
             # np.concatenate works even if initial_pos_camp.size has a field less than camp_diffusion_increments: broadcasting
             np.concatenate((initial_pos_amoebas, amoebas_diffusion_increments), axis=0)
