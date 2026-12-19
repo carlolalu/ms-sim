@@ -141,6 +141,8 @@ def simulate_multiple_paths_for_ms_system_with_same_birth_times(
     """
     TODO: write clear documentation on the shape of the data you write in output directory
 
+    proposal: the amoebas could have a single file with all their paths. The camp would either have a single file with all the paths, where EMPTY positions represent their absence (is this efficient for calculations and representations? Likely no) or many files where the dimension increases once in a while. In that case, if the time_steps are all the same file, one would not even need the birth_times as data (redundancy, deducible through the camp). Still, if one would like to represent only amoebas and birth times, it might be more efficient to have also the birth times written down rather than deduce that from the camp molecules data.
+
     Parameters
     ----------
     attraction : Vector field, mapping R^d -> R^d.
