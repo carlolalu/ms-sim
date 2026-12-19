@@ -197,19 +197,19 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         # Calculate the positions of all camp drifting of brownian motion
         n_camp = initial_pos_camp.shape[0]
         normal_distribution = scipy.stats.norm
-        brownian_increments = diffusion_camp * normal_distribution.rvs(
+        camp_diffusion_increments = diffusion_camp * normal_distribution.rvs(
             loc=0,
             scale=np.sqrt(dt),
             size=(len(time_steps) - 1, n_camp, dim, n_paths),
             random_state=rng,
         )
         camp_positions = np.cumsum(
-            # np.concatenate works even if initial_pos_camp.size has a field less than brownian_increments: broadcasting
-            np.concatenate((initial_pos_camp, brownian_increments), axis=0)
+            # np.concatenate works even if initial_pos_camp.size has a field less than camp_diffusion_increments: broadcasting
+            np.concatenate((initial_pos_camp, camp_diffusion_increments), axis=0)
         )
 
         # Calculate the brownian increments for the amoebas
-        amoebas_brownian_increments = diffusion_amoeba * normal_distribution.rvs(
+        amoebas_diffusion_increments = diffusion_amoeba * normal_distribution.rvs(
             loc=0,
             scale=np.sqrt(dt),
             size=(len(time_steps) - 1, n_amoebas, dim, n_paths),
@@ -267,13 +267,13 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
                     axis=-1,
                 )
                 # The amoebas' increments are shifted in time_index by 1
-                + amoebas_brownian_increments[time_index, :, :, :]
+                + amoebas_diffusion_increments[time_index, :, :, :]
             )
 
         return time_steps, amoebas_positions, camp_positions
 
     if initial_pos_camp is None:
-        amoebas_brownian_increments = diffusion_amoeba * normal_distribution.rvs(
+        amoebas_diffusion_increments = diffusion_amoeba * normal_distribution.rvs(
             loc=0,
             scale=np.sqrt(dt),
             size=(len(time_steps) - 1, n_amoebas, dim, n_paths),
@@ -281,8 +281,8 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         )
 
         amoebas_positions = np.cumsum(
-            # np.concatenate works even if initial_pos_camp.size has a field less than brownian_increments: broadcasting
-            np.concatenate((initial_pos_amoebas, amoebas_brownian_increments), axis=0)
+            # np.concatenate works even if initial_pos_camp.size has a field less than camp_diffusion_increments: broadcasting
+            np.concatenate((initial_pos_amoebas, amoebas_diffusion_increments), axis=0)
         )
 
         camp_empty_position = np.empty((1), dtype=float)
