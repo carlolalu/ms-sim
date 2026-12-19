@@ -152,6 +152,126 @@ def spawn_camp_molecule(
     return camp_positions
 
 
+def simulate_multiple_paths_for_ms_system_with_same_birth_times(
+    attraction: VectorField,
+    avg_amoeba_births_per_time_unit: float,
+    initial_pos_amoebas: np.ndarray,
+    diffusion_amoeba: float,
+    diffusion_camp: float,
+    dt: float,
+    final_time: float,
+    rng=None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[np.ndarray]]:
+    """
+    Samples n_paths (=initial_pos_amoebas.shape[3]) paths of the main model of the thesis, all with the same birth_times, and where the amoebas start in the initial position initial_pos_amoebas.
+
+    Parameters
+    ----------
+    attraction: VectorField mapping R^d -> R^d.
+    avg_amoeba_births_per_time_unit: float, represents the average time of births per amoeba in 1 time unit. It is signed as lambda in the master's thesis.
+    initial_pos_amoebas: NDArray with shape (n_amoebas, dimension_space, n_paths), representing the positions of amoebas at initial_time. This value gives the information also of the number of paths that we want to calculate.
+    diffusion_amoeba : The diffusion scalar constant of the amoebas, sigma_A, must be positive
+    diffusion_camp : The diffusion scalar constant of the camp, sigma_C, must be positive
+    dt: float, is the length of the time step (might be overridden if the distance between two aiding times is smaller, see the simulation with constant camp for details about it)
+    final_time: float,
+    rng=None,
+
+    Returns
+    -------
+    A tuple with:
+        time_steps : All the time instants for which we have an amoeba and camp position
+        aiding_times : [0, T_1, ..., T_n, final_time] where T_i is the i-th birth time
+        amoebas_positions : All the positions of amoebas for each time_step
+        list[camp_position_per_interval] : A list of np.ndarray, where list[i] contains the positions for the camp molecules in the interval [A_i, A_{i+1}), where A_i is the i-th aiding time
+    """
+    assert (
+        avg_amoeba_births_per_time_unit > 0
+        and diffusion_amoeba > 0
+        and diffusion_camp > 0
+    )
+    assert dt > 0 and final_time > 0
+    assert len(initial_pos_amoebas.shape) == 3
+
+    n_amoebas = initial_pos_amoebas.shape[0]
+
+    # Random generator
+    if rng is None:
+        rng = np.random.default_rng()
+
+    time_steps = None
+    birth_times = simulate_birth_times(
+        n_amoebas, final_time, avg_amoeba_births_per_time_unit, rng
+    )
+    aiding_times = np.hstack((np.array([0.0]), birth_times, np.array([final_time])))
+
+    amoebas_positions_per_interval = []
+    camp_positions_per_interval = []
+
+    # We have here redundant information for the interval extrema, but we handle all of it after the for-cycle to have all the copying concentrated in one instant
+    for idx_aid_time, aid_time in enumerate(aiding_times[:-1]):
+        initial_time_chunk = aid_time
+        final_time_chunk = aiding_times[idx_aid_time + 1]
+
+        if len(amoebas_positions_per_interval) == 0:
+            amoebas_initial_pos_chunk = initial_pos_amoebas
+        else:
+            amoebas_initial_pos_chunk = amoebas_positions_per_interval[-1][-1, :, :, :]
+
+        if len(camp_positions_per_interval) == 0:
+            camp_initial_pos_chunk = None
+        elif camp_positions_per_interval[-1] is None:
+            camp_initial_pos_chunk = spawn_camp_molecule(
+                amoebas_initial_pos_chunk, None, rng
+            )
+        else:
+            camp_prebirth_initial_pos_chunk = camp_positions_per_interval[-1][
+                -1, :, :, :
+            ]
+            camp_initial_pos_chunk = spawn_camp_molecule(
+                amoebas_initial_pos_chunk, camp_prebirth_initial_pos_chunk, rng
+            )
+
+        time_steps_chunk, amoebas_positions_chunk, camp_positions_chunk = (
+            simulate_multiple_paths_for_ms_system_with_constant_camp(
+                attraction=attraction,
+                initial_pos_amoebas=amoebas_initial_pos_chunk,
+                initial_pos_camp=camp_initial_pos_chunk,
+                dt=dt,
+                diffusion_amoeba=diffusion_amoeba,
+                diffusion_camp=diffusion_camp,
+                initial_time=initial_time_chunk,
+                final_time=final_time_chunk,
+                rng=rng,
+            )
+        )
+
+        if time_steps is None:
+            time_steps = time_steps_chunk
+        else:
+            time_steps = np.hstack((time_steps[:-1], time_steps_chunk))
+
+        amoebas_positions_per_interval.append(amoebas_positions_chunk)
+        # Append even the 'None' object, so that the index count of amoebas and camp agree
+        camp_positions_per_interval.append(camp_positions_chunk)
+
+    # We ensure that we do not take interval extrema twice on the paths of amoebas
+    amoebas_positions = [
+        amoebas_paths[:-1, :, :, :]
+        for amoebas_paths in amoebas_positions_per_interval[:-1]
+    ]
+    amoebas_positions.append(amoebas_positions_per_interval[-1])
+    amoebas_positions = np.concat(amoebas_positions)
+
+    # We ensure that we do not take interval extrema twice, if not for the last interval
+    camp_positions = (
+        [None]
+        + [camp_paths[:-1] for camp_paths in camp_positions_per_interval[1:-1]]
+        + [camp_positions_per_interval[-1]]
+    )
+
+    return time_steps, aiding_times, amoebas_positions, camp_positions
+
+
 def simulate_multiple_paths_for_ms_system_with_constant_camp(
     attraction: VectorField,
     initial_pos_amoebas: np.ndarray,
