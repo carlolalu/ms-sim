@@ -156,6 +156,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
     dt : positive float, it's the time step
     initial_time : The initial time of the simulation
     final_time : The final time till which we calculate the positions of the amoebas and of the camp
+    rng : The random generator
 
     Returns
     -------
