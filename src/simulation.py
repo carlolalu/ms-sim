@@ -1,8 +1,8 @@
 from collections.abc import Callable
-
 import numpy as np
 import scipy
 from numpy.typing import NDArray
+from pathlib import Path
 
 Vector = NDArray[np.float64]
 VectorField = Callable[[Vector], Vector]
@@ -126,6 +126,32 @@ def spawn_camp_molecule(
     )
 
     return camp_positions
+
+
+def simulate_multiple_paths_for_ms_system_with_same_birth_times(
+    attraction: VectorField,
+    initial_pos_amoebas: np.ndarray,
+    diffusion_amoeba: float,
+    diffusion_camp: float,
+    dt: float,
+    final_time: float,
+    output_dir: Path,
+    rng=None,
+):
+    """
+    TODO: write clear documentation on the shape of the data you write in output directory
+
+    Parameters
+    ----------
+    attraction : Vector field, mapping R^d -> R^d.
+    initial_pos_amoebas : NDArray with shape (n_amoebas, dimension_space, n_paths), representing the positions of amoebas at time 0
+    diffusion_amoeba : The diffusion scalar constant of the amoebas, sigma_A, must be positive
+    diffusion_camp : The diffusion scalar constant of the camp, sigma_C, must be positive
+    dt : positive float, it's the time step
+    final_time : The final time till which we calculate the positions of the amoebas and of the camp
+    output_dir : The directory where to write the data files of the simulation
+    rng : The random generator
+    """
 
 
 def simulate_multiple_paths_for_ms_system_with_constant_camp(
