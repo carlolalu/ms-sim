@@ -131,7 +131,7 @@ def spawn_camp_molecule(
 def simulate_multiple_paths_for_ms_system_with_constant_camp(
     attraction: VectorField,
     initial_pos_amoebas: np.ndarray,
-    initial_pos_camp: np.ndarray,
+    initial_pos_camp: np.ndarray | None,
     diffusion_amoeba: float,
     diffusion_camp: float,
     dt: float,
@@ -150,7 +150,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
     ----------
     attraction : Vector field, mapping R^d -> R^d.
     initial_pos_amoebas : NDArray with shape (n_amoebas, dimension_space, n_paths), representing the positions of amoebas at initial_time
-    initial_pos_camp : NDArray with shape (n_camp, dimension_space, n_paths), representing the positions of camp (COSTANT between initial_time and final_time)
+    initial_pos_camp : NDArray with shape (n_camp, dimension_space, n_paths), representing the positions of camp (COSTANT between initial_time and final_time), if tere are camp, otherwise None
     diffusion_amoeba : The diffusion scalar constant of the amoebas, sigma_A, must be positive
     diffusion_camp : The diffusion scalar constant of the camp, sigma_C, must be positive
     dt : positive float, it's the time step
@@ -169,10 +169,15 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
     dim = initial_pos_amoebas.shape[1]
     n_paths = initial_pos_amoebas.shape[2]
 
-    # Enforce conditions
-    assert dim == initial_pos_camp.shape[1]
-    assert n_paths == initial_pos_camp.shape[2]
-    assert diffusion_amoeba > 0 and diffusion_camp > 0
+    if initial_pos_camp is not None:
+        # Enforce conditions of compatibility between camp and amoebas
+        assert dim == initial_pos_camp.shape[1]
+        assert n_paths == initial_pos_camp.shape[2]
+        # Enforce conditions on positive float diffusion
+        assert diffusion_camp > 0
+
+    # Enforce conditions on positive float scalar parameters
+    assert diffusion_amoeba > 0
     assert dt > 0 and initial_time > 0 and final_time > initial_time
 
     # Random generator
@@ -188,81 +193,101 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         n_steps = np.ceil(DeltaT / dt)
         time_steps = np.linspace(start=initial_time, stop=final_time, num=n_steps)
 
-    # Calculate the positions of all camp drifting of brownian motion
-    n_camp = initial_pos_camp.shape[0]
-    normal_distribution = scipy.stats.norm
-    brownian_increments = diffusion_camp * normal_distribution.rvs(
-        loc=0,
-        scale=np.sqrt(dt),
-        size=(len(time_steps) - 1, n_camp, dim, n_paths),
-        random_state=rng,
-    )
-    camp_positions = np.cumsum(
-        # np.concatenate works even if initial_pos_camp.size has a field less than brownian_increments: broadcasting
-        np.concatenate((initial_pos_camp, brownian_increments), axis=0)
-    )
-
-    # Calculate the brownian increments for the amoebas
-    amoebas_brownian_increments = diffusion_amoeba * normal_distribution.rvs(
-        loc=0,
-        scale=np.sqrt(dt),
-        size=(len(time_steps) - 1, n_amoebas, dim, n_paths),
-        random_state=rng,
-    )
-
-    # We want to build
-    #
-    #       1/n_amoebas \sum_{m=1}^{n_camp} attraction(amoeba^p_time - camp^m_time)
-    #
-    # The last index makes the calculation recursive, thus we calculate with a cycle on time.
-    # First we construct, for a fixed time, the attraction tensor:
-    #
-    #       attraction(amoeba^p_time - camp^m_time)
-    #
-    # where the indices running are
-    #
-    #   i = 0: dim, hidden in the fact that attraction is a vector field
-    #   p = 0:n_amoebas, each amoeba
-    #   m = 0:n_camp, each camp
-    #
-    # Of course we have to include also the number of paths as a parameter
-
-    amoebas_positions = np.empty(
-        size=(len(time_steps), n_amoebas, dim, n_paths), dtype=float
-    )
-
-    amoebas_positions[0, :, :, :] = initial_pos_amoebas
-
-    for time_index, _ in enumerate(time_steps[:-1]):
-        # Eventually make this later time dependent, so that you do not make system calls to allocate memory
-        attraction_tensor = np.empty(
-            size=(n_amoebas, dim, n_paths, n_camp), dtype=float
+    if initial_pos_camp is not None:
+        # Calculate the positions of all camp drifting of brownian motion
+        n_camp = initial_pos_camp.shape[0]
+        normal_distribution = scipy.stats.norm
+        brownian_increments = diffusion_camp * normal_distribution.rvs(
+            loc=0,
+            scale=np.sqrt(dt),
+            size=(len(time_steps) - 1, n_camp, dim, n_paths),
+            random_state=rng,
+        )
+        camp_positions = np.cumsum(
+            # np.concatenate works even if initial_pos_camp.size has a field less than brownian_increments: broadcasting
+            np.concatenate((initial_pos_camp, brownian_increments), axis=0)
         )
 
-        # Vectorize later by concatenation of copies of vectors and choosing the right indices (or maybe by reshaping)
-        for amoeba_index in range(n_amoebas):
-            for camp_index in range(n_camp):
-                attraction_tensor[amoeba_index, :, :, camp_index] = np.apply_along_axis(
-                    func1d=attraction,
-                    axis=1,
-                    # amoeba^p_time - camp^m_time
-                    arr=amoebas_positions[time_index, amoeba_index, :, :]
-                    - camp_positions[time_index, camp_index, :, :],
-                )
+        # Calculate the brownian increments for the amoebas
+        amoebas_brownian_increments = diffusion_amoeba * normal_distribution.rvs(
+            loc=0,
+            scale=np.sqrt(dt),
+            size=(len(time_steps) - 1, n_amoebas, dim, n_paths),
+            random_state=rng,
+        )
 
-        amoebas_positions[time_index + 1, :, :, :] = (
-            1
-            / n_amoebas
-            * np.sum(
-                a=attraction_tensor,
-                # Sum on the last axis, the one of the camp
-                axis=-1,
+        # We want to build
+        #
+        #       1/n_amoebas \sum_{m=1}^{n_camp} attraction(amoeba^p_time - camp^m_time)
+        #
+        # The last index makes the calculation recursive, thus we calculate with a cycle on time.
+        # First we construct, for a fixed time, the attraction tensor:
+        #
+        #       attraction(amoeba^p_time - camp^m_time)
+        #
+        # where the indices running are
+        #
+        #   i = 0: dim, hidden in the fact that attraction is a vector field
+        #   p = 0:n_amoebas, each amoeba
+        #   m = 0:n_camp, each camp
+        #
+        # Of course we have to include also the number of paths as a parameter
+
+        amoebas_positions = np.empty(
+            size=(len(time_steps), n_amoebas, dim, n_paths), dtype=float
+        )
+
+        amoebas_positions[0, :, :, :] = initial_pos_amoebas
+
+        for time_index, _ in enumerate(time_steps[:-1]):
+            # Eventually make this later time dependent, so that you do not make system calls to allocate memory
+            attraction_tensor = np.empty(
+                size=(n_amoebas, dim, n_paths, n_camp), dtype=float
             )
-            # The amoebas' increments are shifted in time_index by 1
-            + amoebas_brownian_increments[time_index, :, :, :]
+
+            # Vectorize later by concatenation of copies of vectors and choosing the right indices (or maybe by reshaping)
+            for amoeba_index in range(n_amoebas):
+                for camp_index in range(n_camp):
+                    attraction_tensor[amoeba_index, :, :, camp_index] = (
+                        np.apply_along_axis(
+                            func1d=attraction,
+                            axis=1,
+                            # amoeba^p_time - camp^m_time
+                            arr=amoebas_positions[time_index, amoeba_index, :, :]
+                            - camp_positions[time_index, camp_index, :, :],
+                        )
+                    )
+
+            amoebas_positions[time_index + 1, :, :, :] = (
+                1
+                / n_amoebas
+                * np.sum(
+                    a=attraction_tensor,
+                    # Sum on the last axis, the one of the camp
+                    axis=-1,
+                )
+                # The amoebas' increments are shifted in time_index by 1
+                + amoebas_brownian_increments[time_index, :, :, :]
+            )
+
+        return time_steps, amoebas_positions, camp_positions
+
+    if initial_pos_camp is None:
+        amoebas_brownian_increments = diffusion_amoeba * normal_distribution.rvs(
+            loc=0,
+            scale=np.sqrt(dt),
+            size=(len(time_steps) - 1, n_amoebas, dim, n_paths),
+            random_state=rng,
         )
 
-    return time_steps, amoebas_positions, camp_positions
+        amoebas_positions = np.cumsum(
+            # np.concatenate works even if initial_pos_camp.size has a field less than brownian_increments: broadcasting
+            np.concatenate((initial_pos_amoebas, amoebas_brownian_increments), axis=0)
+        )
+
+        camp_empty_position = np.empty((1), dtype=float)
+
+        return time_steps, amoebas_positions, camp_empty_position
 
 
 if __name__ == "__main__":
