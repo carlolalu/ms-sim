@@ -42,15 +42,27 @@ def simulate_bm_paths(
     return particle_positions
 
 
-def simulate_poisson_proc(final_time, lambda_param, rng=None):
-    """Simulate a Poisson process of paramater lambda_param till the time final_time.
-    Follow the fixed time window algorithm (Corollary 6.1 from the Art Owen on Monte Carlo)."""
+def simulate_poisson_proc(final_time, avg_events_per_time_unit, rng=None):
+    """
+    This function samples the instants in which the Poisson process of parameter avg_events_per_time_unit (usually signed as lambda or mu) jumps between the time 0 and final_time.
+    It follows the fixed time window algorithm (Corollary 6.1 from the Art Owen on Monte Carlo).
 
+    Parameters
+    ----------
+    final_time : The final instant till which we want to simulate the Poisson process jumps (positive float)
+    avg_events_per_time_unit : The parameter representing the avg amount of jumps happening for time-unit
+
+    Returns
+    -------
+    A 1-D np.array [T_1, ..., T_n], where T_i is the i-th jump.
+    """
     if rng is None:
         rng = np.random.default_rng()
 
     poisson_ditrib = scipy.stats.poisson
-    n_of_arrivals = poisson_ditrib.rvs(mu=lambda_param * final_time, random_state=rng)
+    n_of_arrivals = poisson_ditrib.rvs(
+        mu=avg_events_per_time_unit * final_time, random_state=rng
+    )
 
     uniform_distrib = scipy.stats.uniform
 
@@ -62,12 +74,24 @@ def simulate_poisson_proc(final_time, lambda_param, rng=None):
     return arrivals
 
 
-def simulate_birth_times_for_1_amoeba(final_time, lambda_param, rng=None):
-    return simulate_poisson_proc(final_time, lambda_param, rng)
+def simulate_birth_times_for_1_amoeba(final_time, avg_births_per_time_unit, rng=None):
+    """
+    This function samples the time instants in which a single amoeba gives birth between the time 0 and final_time, if her average amount of births per unit time is avg_births_per_time_unit.
+    Notice that, per definition, the returned np.array does not include the aiding times 0 and final_time.
+    """
+    return simulate_poisson_proc(final_time, avg_births_per_time_unit, rng)
 
 
-def simulate_birth_times(n_amoebas, final_time, lambda_param, rng=None):
-    return simulate_poisson_proc(final_time, n_amoebas * lambda_param, rng)
+def simulate_birth_times(
+    n_amoebas, final_time, avg_amoeba_births_per_time_unit, rng=None
+):
+    """
+    This function samples the time instants in which n_amoebas amoeba give birth between the time 0 and final_time, if the average amount of births per amoeba and per unit time is avg_amoeba_births_per_time_unit.
+    Notice that, per definition, the returned np.array does not include the aiding times 0 and final_time.
+    """
+    return simulate_poisson_proc(
+        final_time, n_amoebas * avg_amoeba_births_per_time_unit, rng
+    )
 
 
 def spawn_camp_molecule(
