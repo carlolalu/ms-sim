@@ -95,7 +95,9 @@ def simulate_birth_times(
 
 
 def spawn_camp_molecule(
-    amoebas_positions: np.ndarray, all_camp_but_one_positions: np.ndarray, rng=None
+    amoebas_positions: np.ndarray,
+    all_camp_but_one_positions: np.ndarray | None,
+    rng=None,
 ) -> np.ndarray:
     """
     This function takes the amoebas' positions and the camp positions on a time instant, and spawns a camp on the position of a randomly chosen amoeba.
@@ -114,12 +116,13 @@ def spawn_camp_molecule(
         camp_positions.shape = (n_camps, dimension_space, n_paths)
 
     """
-    dim = amoebas_positions.shape[2]
-    n_paths = amoebas_positions[3]
+    dim = amoebas_positions.shape[1]
+    n_paths = amoebas_positions.shape[2]
 
     # Enforce conditions
-    assert dim == all_camp_but_one_positions.shape[2]
-    assert n_paths == all_camp_but_one_positions.shape[3]
+    if all_camp_but_one_positions is not None:
+        assert dim == all_camp_but_one_positions.shape[1]
+        assert n_paths == all_camp_but_one_positions.shape[2]
 
     # Random generator
     if rng is None:
@@ -145,9 +148,13 @@ def spawn_camp_molecule(
         )
 
     # Set the vector with the initial positions of all camp
-    camp_positions = np.concatenate(
-        (all_camp_but_one_positions, new_camp_position), axis=0
-    )
+    if all_camp_but_one_positions is not None:
+        camp_positions = np.concatenate(
+            (all_camp_but_one_positions, new_camp_position.reshape(1, dim, n_paths)),
+            axis=0,
+        )
+    else:
+        camp_positions = new_camp_position.reshape(1, dim, n_paths)
 
     return camp_positions
 
