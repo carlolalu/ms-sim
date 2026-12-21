@@ -215,22 +215,14 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
             np.concatenate((initial_pos_camp, camp_diffusion_increments), axis=0)
         )
 
-        # We want to build
+        # We want to build the drift increments
         #
         #       1/n_amoebas \sum_{m=1}^{n_camp} attraction(amoeba^p_time - camp^m_time)
         #
-        # The last index makes the calculation recursive, thus we calculate with a cycle on time.
-        # First we construct, for a fixed time, the attraction tensor:
+        # The last index makes the calculation recursive, thus we calculate with a cycle on time and not with vectorization.
+        # First we construct, for a fixed time, the attraction tensor
         #
         #       attraction(amoeba^p_time - camp^m_time)
-        #
-        # where the indices running are
-        #
-        #   i = 0: dim, hidden in the fact that attraction is a vector field
-        #   p = 0:n_amoebas, each amoeba
-        #   m = 0:n_camp, each camp
-        #
-        # Of course we have to include also the number of paths as a parameter
 
         amoebas_positions = np.empty(
             size=(len(time_steps), n_amoebas, dim, n_paths), dtype=float
@@ -251,7 +243,6 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
                         np.apply_along_axis(
                             func1d=attraction,
                             axis=1,
-                            # amoeba^p_time - camp^m_time
                             arr=amoebas_positions[time_index, amoeba_index, :, :]
                             - camp_positions[time_index, camp_index, :, :],
                         )
@@ -262,7 +253,6 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
                 / n_amoebas
                 * np.sum(
                     a=attraction_tensor,
-                    # Sum on the last axis, the one of the camp
                     axis=-1,
                 )
                 # The amoebas' increments are shifted in time_index by 1
@@ -273,7 +263,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
 
     if initial_pos_camp is None:
         amoebas_positions = np.cumsum(
-            # np.concatenate works even if initial_pos_camp.size has a field less than camp_diffusion_increments: broadcasting
+            # np.concatenate works here with broadcasting
             np.concatenate((initial_pos_amoebas, amoebas_diffusion_increments), axis=0)
         )
 
