@@ -138,7 +138,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
     initial_time: float,
     final_time: float,
     rng=None,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
     """
     Calculate
         1. the time_steps with dt in [initial_time,final_time] (if dt>(final_time-initial_time), the time steps are only initial_time and final_time).
@@ -267,9 +267,9 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
             np.concatenate((initial_pos_amoebas, amoebas_diffusion_increments), axis=0)
         )
 
-        camp_empty_position = np.empty((1), dtype=float)
+        camp_position = None
 
-        return time_steps, amoebas_positions, camp_empty_position
+        return time_steps, amoebas_positions, camp_position
 
 
 if __name__ == "__main__":
