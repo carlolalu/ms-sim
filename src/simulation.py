@@ -317,6 +317,9 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         camp_positions.shape = (n_steps, n_camps, dimension_space, n_paths)
 
     """
+    assert len(initial_pos_amoebas.shape) == 3
+    
+    n_amoebas = initial_pos_amoebas.shape[0]
     dim = initial_pos_amoebas.shape[1]
     n_paths = initial_pos_amoebas.shape[2]
 
@@ -329,7 +332,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
 
     # Enforce conditions on positive float scalar parameters
     assert diffusion_amoeba > 0
-    assert dt > 0 and initial_time > 0 and final_time > initial_time
+    assert dt > 0 and initial_time >= 0 and final_time > initial_time
 
     # Random generator
     if rng is None:
@@ -341,7 +344,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         time_steps = np.array([initial_time, final_time])
         dt = DeltaT
     else:
-        n_steps = np.ceil(DeltaT / dt)
+        n_steps = int(np.ceil(DeltaT / dt))
         time_steps = np.linspace(start=initial_time, stop=final_time, num=n_steps)
 
     normal_distribution = scipy.stats.norm
@@ -362,8 +365,14 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
             random_state=rng,
         )
         camp_positions = np.cumsum(
-            # np.concatenate works even if initial_pos_camp.size has a field less than camp_diffusion_increments: broadcasting
-            np.concatenate((initial_pos_camp, camp_diffusion_increments), axis=0)
+            np.concatenate(
+                (
+                    initial_pos_camp.reshape(1, n_camp, dim, n_paths),
+                    camp_diffusion_increments,
+                ),
+                axis=0,
+            ),
+            axis=0,
         )
 
         # We want to build the drift increments
@@ -376,7 +385,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         #       attraction(amoeba^p_time - camp^m_time)
 
         amoebas_positions = np.empty(
-            size=(len(time_steps), n_amoebas, dim, n_paths), dtype=float
+            shape=(len(time_steps), n_amoebas, dim, n_paths), dtype=float
         )
 
         amoebas_positions[0, :, :, :] = initial_pos_amoebas
@@ -384,7 +393,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
         for time_index, _ in enumerate(time_steps[:-1]):
             # Eventually make this later time dependent, so that you do not make system calls to allocate memory
             attraction_tensor = np.empty(
-                size=(n_amoebas, dim, n_paths, n_camp), dtype=float
+                shape=(n_amoebas, dim, n_paths, n_camp), dtype=float
             )
 
             # Vectorize later by concatenation of copies of vectors and choosing the right indices (or maybe by reshaping)
@@ -414,8 +423,14 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
 
     if initial_pos_camp is None:
         amoebas_positions = np.cumsum(
-            # np.concatenate works here with broadcasting
-            np.concatenate((initial_pos_amoebas, amoebas_diffusion_increments), axis=0)
+            np.concatenate(
+                (
+                    initial_pos_amoebas.reshape(1, n_amoebas, dim, n_paths),
+                    amoebas_diffusion_increments,
+                ),
+                axis=0,
+            ),
+            axis=0,
         )
 
         camp_position = None
