@@ -6,23 +6,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    # n_steps = int(input("Input n_steps: "))
-    # dt = float(input("Input dt: "))
-    # dim = int(input("Input dimension: "))
-    # n_paths = int(input("Input n_paths: "))
-
-    # positions = simulate_bm_paths(n_paths, n_steps, dt, dimension=dim, rng=generator)
-    # print(positions)
-
-    # arrivals = simulate_poisson_proc(100, 0.4, generator)
-    # print(arrivals)
-
-    # lambda_param = float(input("Input lambda_param: "))
-    # final_time = float(input("Input final_time: "))
-    # n_amoebas = int(input("Input n_amoebas: "))
-    # b_times = simulate_birth_times(n_amoebas, final_time, lambda_param, generator)
-    # print(b_times)
-
     with open("simulation-parameters.yaml") as file:
         ms_sim_parameters = yaml.load(file, Loader=yaml.SafeLoader)
 
