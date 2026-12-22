@@ -285,7 +285,7 @@ def simulate_multiple_paths_for_ms_system_with_constant_camp(
 
     """
     assert len(initial_pos_amoebas.shape) == 3
-    
+
     n_amoebas = initial_pos_amoebas.shape[0]
     dim = initial_pos_amoebas.shape[1]
     n_paths = initial_pos_amoebas.shape[2]
