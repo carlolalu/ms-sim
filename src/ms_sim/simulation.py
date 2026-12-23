@@ -172,7 +172,7 @@ def simulate_multiple_paths_for_ms_system_with_same_birth_times(
     if rng is None:
         rng = np.random.default_rng()
 
-    time_steps = None
+    time_steps = np.zeros(1)
     birth_times = simulate_birth_times(
         n_amoebas, final_time, avg_amoeba_births_per_time_unit, rng
     )
@@ -219,7 +219,7 @@ def simulate_multiple_paths_for_ms_system_with_same_birth_times(
             )
         )
 
-        if time_steps is None:
+        if time_steps.size == 1:
             time_steps = time_steps_chunk
         else:
             time_steps = np.hstack((time_steps[:-1], time_steps_chunk))
